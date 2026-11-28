@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { adminApi, type AdminFeatureFlag } from "../../services/adminApi";
+import { useErrorModal } from "../../lib/errorModal";
 
 /**
  * Super Admin → Feature switches.
@@ -19,6 +20,7 @@ const FeatureFlagsAdmin: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {

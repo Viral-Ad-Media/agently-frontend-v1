@@ -19,6 +19,7 @@ import {
   resolveChatbotWidgetBaseUrl,
 } from "../utils/runtimeUrls";
 import ChatMessageContent from "../components/ChatMessageContent";
+import { useErrorModal } from "../lib/errorModal";
 
 interface MessengerProps {
   org: Organization;
@@ -268,6 +269,7 @@ const Messenger: React.FC<MessengerProps> = ({
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   // Insufficient-credit responses render as a modal, not a page-top alert.
   const credit = useCreditGuard();
   const [saveSuccess, setSaveSuccess] = useState("");

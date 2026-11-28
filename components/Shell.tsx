@@ -516,6 +516,9 @@ const formatNotificationTime = (value?: string) => {
 const getNotificationTarget = (notification: TenantNotification): string => {
   const entityType = String(notification.entity_type || "").toLowerCase();
   const type = String(notification.type || "").toLowerCase();
+  // e.g. business verification decisions -> /phone-numbers?verification=<id>
+  const path = notification.metadata?.path;
+  if (typeof path === "string" && path.startsWith("/")) return path;
   const callId =
     notification.call_record_id ||
     (entityType.includes("call") ? notification.entity_id : "");

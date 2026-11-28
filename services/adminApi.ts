@@ -417,6 +417,45 @@ export const adminApi = {
     );
   },
 
+  /** Countries tenants can buy numbers in and call. */
+  async numberCountries() {
+    return request<{
+      migrationApplied: boolean;
+      countries: Array<{
+        iso: string;
+        name: string;
+        enabled: boolean;
+        verificationRequired: boolean;
+        updatedBy: string | null;
+        updatedAt: string | null;
+      }>;
+    }>("/api/super-admin/number-countries");
+  },
+
+  async setNumberCountry(iso: string, enabled: boolean) {
+    return request<{ success: boolean; country: string; enabled: boolean; carrierWarning: string | null }>(
+      `/api/super-admin/number-countries/${encodeURIComponent(iso)}`,
+      { method: "PUT", body: JSON.stringify({ enabled }) },
+    );
+  },
+
+  async businessVerifications() {
+    return request<{
+      verifications: Array<{
+        id: string;
+        country: string;
+        countryName: string;
+        status: string;
+        businessName: string;
+        organizationName: string;
+        rejectionReason: string | null;
+        submittedAt: string | null;
+        decidedAt: string | null;
+        createdAt: string;
+      }>;
+    }>("/api/super-admin/business-verifications");
+  },
+
   /** Skip (or restore) the "add a card first" rule for one workspace. */
   async setCardWaiver(organizationId: string, waived: boolean, note?: string) {
     return request<{ success: boolean; cardRequirementWaived: boolean }>(

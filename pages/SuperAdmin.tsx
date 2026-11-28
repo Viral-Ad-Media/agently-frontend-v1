@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import FeatureFlagsAdmin from "../components/admin/FeatureFlagsAdmin";
+import NumberCountriesAdmin from "../components/admin/NumberCountriesAdmin";
 import { Link } from "react-router-dom";
 import BlogContent from "../components/BlogContent";
 import PlatformAssistantAdmin from "../components/admin/PlatformAssistantAdmin";
@@ -20,6 +21,7 @@ import type {
   BlogStatus,
   BlogTemplateKey,
 } from "../services/blogApi";
+import { useErrorModal } from "../lib/errorModal";
 
 type AdminTab =
   | "overview"
@@ -30,7 +32,8 @@ type AdminTab =
   | "blog"
   | "assistant"
   | "tour"
-  | "features";
+  | "features"
+  | "countries";
 type BlogWorkspaceTab = "build" | "automation";
 
 const createId = () =>
@@ -1315,6 +1318,7 @@ const ADMIN_NAV: Array<{ key: AdminTab; label: string; icon: string }> = [
   { key: "assistant", label: "Agently assistant", icon: "fa-comments" },
   { key: "tour", label: "Product tour", icon: "fa-route" },
   { key: "features", label: "Feature switches", icon: "fa-toggle-on" },
+  { key: "countries", label: "Phone countries", icon: "fa-earth-americas" },
 ];
 
 const ADMIN_TAB_TITLES: Record<AdminTab, string> = {
@@ -1327,6 +1331,7 @@ const ADMIN_TAB_TITLES: Record<AdminTab, string> = {
   assistant: "Agently assistant",
   tour: "Product tour",
   features: "Feature switches",
+  countries: "Phone countries",
 };
 
 /** Sidebar content, shared by the desktop rail and the phone drawer. */
@@ -1399,6 +1404,7 @@ const SuperAdmin: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // Success notices used to stay on screen forever — "The selected account was
@@ -2302,6 +2308,7 @@ const SuperAdmin: React.FC = () => {
             {tab === "assistant" ? <PlatformAssistantAdmin /> : null}
             {tab === "tour" ? <TourAdmin /> : null}
             {tab === "features" ? <FeatureFlagsAdmin /> : null}
+            {tab === "countries" ? <NumberCountriesAdmin /> : null}
 
             {tab === "blog" ? (
               <div className="space-y-4">

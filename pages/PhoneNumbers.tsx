@@ -15,6 +15,36 @@ import {
   voiceCallsApi,
 } from "../services/voiceCallsApi";
 import AppModal from "../components/AppModal";
+import { reportError } from "../lib/errorModal";
+import BusinessVerificationWizard from "../components/BusinessVerificationWizard";
+import {
+  BusinessVerification,
+  businessVerificationApi,
+} from "../services/api";
+
+type CountryInfo = {
+  iso: string;
+  name: string;
+  verificationRequired: boolean;
+};
+
+const VERIFICATION_STATUS_TEXT: Record<string, string> = {
+  draft: "Not submitted yet",
+  needs_changes: "Needs a few fixes",
+  submitted: "Submitted — waiting for review",
+  in_review: "Under review",
+  approved: "Approved",
+  rejected: "Not approved",
+};
+
+/** Error code from either API client's error shape. */
+const errorCodeOf = (error: any): string =>
+  String(
+    error?.code ||
+      error?.details?.error?.code ||
+      error?.details?.code ||
+      "",
+  );
 const CallLogs = lazy(() => import("./CallLogs"));
 
 const FLAG_MAP: Record<string, string> = {
@@ -242,6 +272,12 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
   // was corrected. The list now comes from the server.
   const [country, setCountry] = useState("US");
   const [countryOptions, setCountryOptions] = useState<string[]>(["US"]);
+  const [countryInfo, setCountryInfo] = useState<Record<string, CountryInfo>>({});
+  const [verifications, setVerifications] = useState<BusinessVerification[]>([]);
+  const [wizard, setWizard] = useState<{
+    country: string;
+    existing: BusinessVerification | null;
+  } | null>(null);
   // FIX: purchase used window.confirm(), which is a browser dialog that named
   // our carrier. Low-credit used a top-anchored toast that is easy to miss on
   // mobile. Both are now in-app modals.
@@ -284,7 +320,19 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
         if (cancelled) return;
         if (Array.isArray(data?.sellableCountries) && data.sellableCountries.length) {
           setCountryOptions(data.sellableCountries);
+          if (!data.sellableCountries.includes(country)) {
+            setCountry(data.defaultCountry || data.sellableCountries[0]);
+          }
         }
+        const info: Record<string, CountryInfo> = {};
+        for (const item of (data as any)?.countries || []) {
+          info[item.iso] = {
+            iso: item.iso,
+            name: item.name,
+            verificationRequired: Boolean(item.verificationRequired),
+          };
+        }
+        setCountryInfo(info);
       })
       .catch(() => {
         // Leave the seeded default in place. Losing the extra countries is a
@@ -320,6 +368,7 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
   );
 
   const showToast = useCallback((msg: string, ok = true) => {
+    if (!ok) return reportError(msg);
     setToast({ msg, ok });
     window.setTimeout(() => setToast(null), 4500);
   }, []);
@@ -359,14 +408,45 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
     if (!isCallsMode) void loadNumbers();
   }, [isCallsMode, loadNumbers]);
 
-  const handleSearch = async () => {
+  const loadVerifications = useCallback(async () => {
+    try {
+      const { verifications: rows } = await businessVerificationApi.list();
+      setVerifications(rows || []);
+      return rows || [];
+    } catch {
+      return [] as BusinessVerification[];
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isCallsMode) void loadVerifications();
+  }, [isCallsMode, loadVerifications]);
+
+  /** Newest verification for a country (local numbers). */
+  const verificationFor = useCallback(
+    (iso: string) =>
+      verifications.find(
+        (row) => row.country === iso && row.numberType === "local",
+      ) || null,
+    [verifications],
+  );
+
+  const upsertVerification = useCallback((row: BusinessVerification) => {
+    setVerifications((current) => [
+      row,
+      ...current.filter((item) => item.id !== row.id),
+    ]);
+  }, []);
+
+  const handleSearch = async (countryOverride?: string) => {
+    const searchCountry = countryOverride || country;
     setBusy("search");
     setSearchDone(false);
     setAvailableNumbers([]);
     try {
       const result =
         await voiceCallsApi.phoneNumbers.searchAvailableTwilioNumbers({
-          country,
+          country: searchCountry,
           type: "Local",
           areaCode: areaCode || undefined,
           contains: contains || undefined,
@@ -384,6 +464,69 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
       setSearchDone(true);
     } catch (error: any) {
       showToast(error?.message || "Number search failed.", false);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // A decision notification links to /phone-numbers?verification=<id>.
+  // Approved: land on Buy with that country's numbers already listed, so the
+  // owner is one click from purchasing.
+  const verificationParam = searchParams.get("verification");
+  useEffect(() => {
+    if (!verificationParam || isCallsMode) return;
+    let cancelled = false;
+    void (async () => {
+      const rows = await loadVerifications();
+      if (cancelled) return;
+      const target = rows.find((row) => row.id === verificationParam);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("verification");
+      nextParams.set("tab", "search");
+      setSearchParams(nextParams, { replace: true });
+      setTab("search");
+      if (!target) return;
+      setCountry(target.country);
+      if (target.status === "approved") void handleSearch(target.country);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verificationParam, isCallsMode]);
+
+  const openVerification = (iso: string) => {
+    const latest = verificationFor(iso);
+    const continuable =
+      latest && ["draft", "needs_changes"].includes(latest.status) ? latest : null;
+    setWizard({ country: iso, existing: continuable });
+  };
+
+  const refreshVerification = async (row: BusinessVerification) => {
+    setBusy(`verify-${row.id}`);
+    try {
+      const { verification } = await businessVerificationApi.refresh(row.id);
+      upsertVerification(verification);
+      if (verification.status === "approved") {
+        showToast(`${verification.countryName} verification approved — you can buy a number now.`);
+      }
+    } catch (error) {
+      reportError(error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const startOverVerification = async (row: BusinessVerification) => {
+    setBusy(`verify-${row.id}`);
+    try {
+      if (["draft", "needs_changes", "rejected"].includes(row.status)) {
+        await businessVerificationApi.remove(row.id);
+      }
+      setVerifications((current) => current.filter((item) => item.id !== row.id));
+      setWizard({ country: row.country, existing: null });
+    } catch (error) {
+      reportError(error);
     } finally {
       setBusy(null);
     }
@@ -424,6 +567,13 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
       // thrown into a toast at the top of the page, which is exactly why a
       // failing purchase looked like nothing happened on mobile.
       const details = error?.details as any;
+      if (errorCodeOf(error) === "VERIFICATION_REQUIRED") {
+        setPurchaseTarget(null);
+        openVerification(
+          details?.error?.country || details?.country || number.isoCountry || number.iso_country || country,
+        );
+        return;
+      }
       if (error?.status === 402 || error?.code === "INSUFFICIENT_CREDIT") {
         setCreditBlock({
           title: details?.title || "Usage credit required",
@@ -997,6 +1147,102 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
 
       {tab === "search" && (
         <div className="space-y-5">
+          {countryInfo[country]?.verificationRequired && (() => {
+            const latest = verificationFor(country);
+            const name = COUNTRY_LABELS[country] || countryInfo[country]?.name || country;
+            const status = latest?.status || null;
+            const tone =
+              status === "approved"
+                ? "border-emerald-200 bg-emerald-50"
+                : status === "rejected" || status === "needs_changes"
+                  ? "border-amber-200 bg-amber-50"
+                  : "border-slate-200 bg-white";
+            return (
+              <div className={`rounded-3xl border p-5 shadow-card ${tone}`} data-testid="verification-card">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                      Business verification · {name}
+                    </p>
+                    <p className="mt-1 text-base font-black text-slate-900">
+                      {status ? VERIFICATION_STATUS_TEXT[status] : `${name} numbers need a one-time business verification`}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {!status &&
+                        "Regulators here require proof of your business before a number is issued. It takes about 5 minutes; reviews usually finish in 1–3 business days."}
+                      {status === "draft" && "Finish adding your documents, then submit for review."}
+                      {status === "needs_changes" &&
+                        (latest?.issues?.length ? latest.issues.join(" · ") : "Some details need fixing before review.")}
+                      {(status === "submitted" || status === "in_review") &&
+                        `Submitted ${latest?.submittedAt ? new Date(latest.submittedAt).toLocaleDateString() : ""}. We'll notify you and email you as soon as it's decided.`}
+                      {status === "approved" && `You can buy ${name} numbers now — search below and pick one.`}
+                      {status === "rejected" &&
+                        (latest?.rejectionReason || "The reviewer couldn't accept these documents.")}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {!status && (
+                      <button
+                        type="button"
+                        onClick={() => openVerification(country)}
+                        className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white hover:bg-amber-600"
+                      >
+                        Start verification
+                      </button>
+                    )}
+                    {(status === "draft" || status === "needs_changes") && latest && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openVerification(country)}
+                          className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white hover:bg-amber-600"
+                        >
+                          Continue
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void startOverVerification(latest)}
+                          disabled={busy === `verify-${latest.id}`}
+                          className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-700"
+                        >
+                          Start over
+                        </button>
+                      </>
+                    )}
+                    {(status === "submitted" || status === "in_review") && latest && (
+                      <button
+                        type="button"
+                        onClick={() => void refreshVerification(latest)}
+                        disabled={busy === `verify-${latest.id}`}
+                        className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-700"
+                      >
+                        {busy === `verify-${latest.id}` ? "Checking…" : "Check status"}
+                      </button>
+                    )}
+                    {status === "approved" && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSearch()}
+                        className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black text-white hover:bg-emerald-700"
+                      >
+                        Show {name} numbers
+                      </button>
+                    )}
+                    {status === "rejected" && latest && (
+                      <button
+                        type="button"
+                        onClick={() => void startOverVerification(latest)}
+                        disabled={busy === `verify-${latest.id}`}
+                        className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white hover:bg-amber-600"
+                      >
+                        Start a new verification
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-card">
             <div className="mb-5 flex items-start justify-between gap-4" data-tour="numbers-search">
               <div>
@@ -1021,11 +1267,16 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
                   }}
                   className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold outline-none focus:border-amber-300"
                 >
-                  {countryOptions.map((iso) => (
-                    <option key={iso} value={iso}>
-                      {COUNTRY_LABELS[iso] || iso}
-                    </option>
-                  ))}
+                  {countryOptions.map((iso) => {
+                    const needs = countryInfo[iso]?.verificationRequired;
+                    const approved = verificationFor(iso)?.status === "approved";
+                    return (
+                      <option key={iso} value={iso}>
+                        {COUNTRY_LABELS[iso] || countryInfo[iso]?.name || iso}
+                        {needs ? (approved ? " · verified" : " · needs business verification") : ""}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div>
@@ -1144,6 +1395,20 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
             </div>
           )}
         </div>
+      )}
+      {wizard && (
+        <BusinessVerificationWizard
+          open
+          country={wizard.country}
+          countryName={COUNTRY_LABELS[wizard.country] || countryInfo[wizard.country]?.name || wizard.country}
+          organizationName={(org as any)?.profile?.name || (org as any)?.name}
+          existing={wizard.existing}
+          onClose={() => {
+            setWizard(null);
+            void loadVerifications();
+          }}
+          onChanged={upsertVerification}
+        />
       )}
       <AppModal
         open={!!purchaseTarget}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import type { Lead } from '../types';
 import type { LeadCrmDetail } from '../types/lead-crm';
+import { useErrorModal } from "../lib/errorModal";
 
 type Qualification = Awaited<ReturnType<typeof api.leadQualification>>;
 const button = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40';
@@ -30,6 +31,7 @@ export default function LeadInsights({lead, onChanged}: {lead: Lead; onChanged: 
   const [qualificationError, setQualificationError] = useState('');
   const [detailError, setDetailError] = useState('');
   const [error, setError] = useState('');
+  useErrorModal(error, () => setError(""));
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
   const [activityPage, setActivityPage] = useState(1);

@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {api} from '../services/api';
 import type {LeadCrmRecord} from '../types/lead-crm';
 import AppModal from './AppModal';
+import { useErrorModal } from "../lib/errorModal";
 
 const stages = [['new','New'],['contacted','Contacted'],['qualified','Qualified'],['appointment_set','Appointment set'],['proposal_sent','Proposal sent'],['won','Won'],['lost','Lost']];
 const field = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm';
@@ -13,6 +14,7 @@ type Detail = Awaited<ReturnType<typeof api.leadQualification>>;
 export default function LeadPipeline({mode,agents,onChanged}:{mode:'hot'|'pipeline';agents:{id:string;name:string}[];onChanged:()=>void}) {
   const [agent,setAgent]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState('');
   const [pages,setPages]=useState<Record<string,Page>>({}),[error,setError]=useState(''),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  useErrorModal(error, () => setError(''));
   const [detail,setDetail]=useState<Detail|null>(null),[selectedId,setSelectedId]=useState('');
   const [action,setAction]=useState(''),[due,setDue]=useState('');
   const generation=useRef(0),detailRequest=useRef(0);

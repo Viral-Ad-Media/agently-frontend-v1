@@ -1,8 +1,10 @@
 import React,{useEffect,useRef,useState} from "react";
 import {useWebcall} from "../contexts/WebcallContext";
+import { useErrorModal } from "../lib/errorModal";
 export default function VoiceSetup() {
   const {voiceSettings,setVoiceSettings,isCallLive}=useWebcall();
   const [devices,setDevices]=useState<MediaDeviceInfo[]>([]),[level,setLevel]=useState(0),[error,setError]=useState(""),[checking,setChecking]=useState(false);
+  useErrorModal(error, () => setError(""));
   const cleanup=useRef<()=>void>(()=>{});
   useEffect(()=>()=>cleanup.current(),[]);
   if(!voiceSettings) return null;

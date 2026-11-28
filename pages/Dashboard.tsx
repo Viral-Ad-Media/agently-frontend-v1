@@ -19,6 +19,7 @@ import {
 } from "recharts";
 import { DashboardData, Organization } from "../types";
 import { voiceCallsApi } from "../services/voiceCallsApi";
+import { useErrorModal } from "../lib/errorModal";
 
 type DashboardProps = {
   org: Organization;
@@ -791,6 +792,7 @@ const Dashboard: React.FC<DashboardProps> = ({ org, dashboard }) => {
   const agentBadgeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [chartsReady, setChartsReady] = useState(false);
   const [, startTransition] = useTransition();

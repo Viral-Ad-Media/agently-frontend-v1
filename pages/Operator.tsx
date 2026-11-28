@@ -8,6 +8,7 @@ import type { OperatorPendingAction, OperatorReference } from "../services/api";
 import { api } from "../services/api";
 import type { Organization, User } from "../types";
 import { useWebcall } from "../contexts/WebcallContext";
+import { useErrorModal } from "../lib/errorModal";
 
 type Message = {
   role: "user" | "assistant";
@@ -51,6 +52,7 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
   const [busy, setBusy] = useState(false);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const lastAnnouncedAgentId = useRef(agentId);
   const webcall = useWebcall();

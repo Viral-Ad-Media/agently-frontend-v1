@@ -6,6 +6,7 @@ import type { Lead } from "../types";
 import LeadMediaGallery from "../components/LeadMediaGallery";
 import LeadInsights from "../components/LeadInsights";
 import EmailComposeModal from "../components/EmailComposeModal";
+import { useErrorModal } from "../lib/errorModal";
 
 /**
  * LeadsInbox — the real Agently Leads page, rebuilt Pipedrive-style.
@@ -816,6 +817,7 @@ function EditableLeadTitle({ lead, onRename }: { lead: Lead; onRename: (id: stri
   const [value, setValue] = useState(lead.reason || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
 
   const save = async () => {
     const next = value.trim();
@@ -887,6 +889,7 @@ function ContactSection({ lead, onSave }: {
   const [phone, setPhone] = useState(lead.phone || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
 
   const start = () => {
     setName(lead.name || ""); setEmail(lead.email || ""); setPhone(lead.phone || "");

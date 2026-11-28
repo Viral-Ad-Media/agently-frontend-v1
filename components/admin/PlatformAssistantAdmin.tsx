@@ -3,6 +3,7 @@ import {
   adminApi,
   type PlatformAssistantSnapshot,
 } from "../../services/adminApi";
+import { useErrorModal } from "../../lib/errorModal";
 
 /**
  * agently/components/admin/PlatformAssistantAdmin.tsx   <-- NEW FILE
@@ -76,6 +77,7 @@ const PlatformAssistantAdmin: React.FC = () => {
   }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
 

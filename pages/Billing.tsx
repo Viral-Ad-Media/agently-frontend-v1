@@ -10,6 +10,7 @@ import { NETWORK_OFFLINE_MESSAGE, api } from "../services/api";
 import SettingsTabs from "../components/SettingsTabs";
 import AutoTopUpPanel from "../components/AutoTopUpPanel";
 import { useSearchParams } from "react-router-dom";
+import { useErrorModal } from "../lib/errorModal";
 
 interface BillingProps {
   org: Organization;
@@ -214,6 +215,7 @@ const Billing: React.FC<BillingProps> = ({ org, onDownloadInvoice }) => {
    */
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [success, setSuccess] = useState("");
   const [topUpAmount, setTopUpAmount] = useState("10");
   const [searchParams, setSearchParams] = useSearchParams();

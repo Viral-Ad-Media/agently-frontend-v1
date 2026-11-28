@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import React from "react";
+import ErrorModalHost from "../components/ErrorModalHost";
 
 /*
  * The merged bookings view exists because the tenant asked to see "all of the
@@ -125,6 +126,7 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={["/bookings"]}>
       <Bookings />
+      <ErrorModalHost />
     </MemoryRouter>,
   );
 }
@@ -165,7 +167,7 @@ describe("Bookings — merged view", () => {
   it("requires confirmation to cancel and shows provider failures", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     cancelBooking.mockResolvedValue({ success: false, message: "Calendar is unavailable" });
-    render(<MemoryRouter><Bookings user={{ role: "Owner" } as any} /></MemoryRouter>);
+    render(<MemoryRouter><Bookings user={{ role: "Owner" } as any} /><ErrorModalHost /></MemoryRouter>);
     const button = await screen.findByRole("button", { name: "Cancel appointment for Jane Doe" });
     fireEvent.click(button);
     expect(cancelBooking).not.toHaveBeenCalled();
@@ -297,6 +299,7 @@ describe("Bookings — empty states", () => {
     getMergedBookings.mockRejectedValue(new Error("Bookings service unavailable."));
     renderPage();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Bookings service unavailable.");
+    // Errors now open the app-wide popup instead of an inline banner.
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Bookings service unavailable.");
   });
 });

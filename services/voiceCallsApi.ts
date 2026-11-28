@@ -732,6 +732,7 @@ export const voiceCallsApi = {
         lowRiskVoiceCountries: string[];
         defaultCountry: string;
         noBundleRequired: string[];
+        countries?: Array<{ iso: string; name: string; verificationRequired: boolean; verificationStatus: string | null; verificationId: string | null }>;
       }>('/api/twilio/number-countries');
     },
     // Permanent. The caller must pass the exact number back as confirmation;

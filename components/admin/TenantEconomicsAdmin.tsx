@@ -5,6 +5,7 @@ import {
   type TenantEconomicsResponse,
   type TenantEconomicsRow,
 } from "../../services/adminApi";
+import { useErrorModal } from "../../lib/errorModal";
 
 /**
  * Owner-only economics panel: what every tenant has spent, what those services
@@ -24,6 +25,7 @@ const TenantEconomicsAdmin: React.FC = () => {
   const [margin, setMargin] = useState<PricingMarginResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  useErrorModal(error, () => setError(null));
   const [notice, setNotice] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 

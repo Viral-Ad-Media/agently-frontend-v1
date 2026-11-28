@@ -3,6 +3,7 @@ import {
   adminApi,
   type SharedInfrastructureResponse,
 } from "../../services/adminApi";
+import { useErrorModal } from "../../lib/errorModal";
 
 /**
  * Owner-only view of the flat infrastructure bills — the AWS Lightsail bundle
@@ -41,6 +42,7 @@ const SharedInfraAdmin: React.FC = () => {
   const [hours, setHours] = useState(720);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  useErrorModal(error, () => setError(null));
 
   const load = useCallback(async (windowHours: number) => {
     setLoading(true);

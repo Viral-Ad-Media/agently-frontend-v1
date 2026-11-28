@@ -17,6 +17,7 @@ import {
   resolveOrgTimezone,
   resolveWorkspaceTimezone,
 } from "@/utils/timezones";
+import { reportError } from "../lib/errorModal";
 
 interface LeadsProps {
   leads: Lead[];
@@ -662,7 +663,10 @@ const Leads: React.FC<LeadsProps> = ({
     schPage * SIDEBAR_SIZE,
   );
 
-  const showMsg = (msg: string, ok = true) => setToast({ msg, ok });
+  const showMsg = (msg: string, ok = true) => {
+    if (!ok) return reportError(msg);
+    setToast({ msg, ok });
+  };
 
   const refreshLeadsFromBackend = async () => {
     setRefreshingLeads(true);

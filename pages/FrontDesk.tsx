@@ -10,6 +10,7 @@ import type {
   LeadQuote,
   PriceSheetItem,
 } from "../types";
+import { reportError } from "../lib/errorModal";
 
 /**
  * Front Desk: where the owner works the website chat.
@@ -697,7 +698,10 @@ const FrontDesk: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const notify = useCallback((ok: boolean, msg: string) => setToast({ ok, msg }), []);
+  const notify = useCallback((ok: boolean, msg: string) => {
+    if (!ok) return reportError(msg);
+    setToast({ ok, msg });
+  }, []);
 
   const tabs: { id: Tab; text: string; badge?: number }[] = [
     { id: "inbox", text: "Inbox", badge: kpis?.conversationsUnread },

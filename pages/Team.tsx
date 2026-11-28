@@ -9,6 +9,7 @@ import { Organization, User, UserRole } from "../types";
 import AppModal from "../components/AppModal";
 import SettingsTabs from "../components/SettingsTabs";
 import { NETWORK_OFFLINE_MESSAGE, api } from "../services/api";
+import { useErrorModal } from "../lib/errorModal";
 
 interface TeamProps {
   org: Organization;
@@ -161,6 +162,7 @@ const Team: React.FC<TeamProps> = ({
   const [inviteRole, setInviteRole] = useState<InviteRole>("Viewer");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [success, setSuccess] = useState("");
   const mountedRef = useRef(true);
   const loadRequestRef = useRef(0);

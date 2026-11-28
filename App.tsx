@@ -44,6 +44,7 @@ import Operator from "./pages/Operator";
 // ─────────────────────────────────────────────────────────────────────────
 import { PageTour, usePageTour } from "./lib/productTour";
 import { subscribeToOrgRealtime } from "./services/realtime";
+import ErrorModalHost from "./components/ErrorModalHost";
 
 const ROUTE_CHUNK_RELOAD_PREFIX = "agently:route-chunk-reload:";
 
@@ -1439,6 +1440,8 @@ const App: React.FC = () => {
       <ProductTourHost
         enabled={Boolean(user && org?.profile?.onboarded)}
       />
+      {/* Every error, on every page, opens this one popup (lib/errorModal). */}
+      <ErrorModalHost />
 
       {creditAlert && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#232f3e]/55 px-4 backdrop-blur-sm">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../services/api";
 import type { CalendarConnection } from "../services/api";
+import { useErrorModal } from "../lib/errorModal";
 
 /**
  * Which business calendar this agent books into.
@@ -22,6 +23,7 @@ export default function BusinessCalendarPicker({
   const [connections, setConnections] = useState<CalendarConnection[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useErrorModal(error, () => setError(null));
 
   useEffect(() => {
     let cancelled = false;

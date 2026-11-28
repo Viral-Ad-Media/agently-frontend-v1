@@ -2,6 +2,7 @@ import { searchIndustries } from "../lib/industries";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BusinessProfile, FAQ, AgentConfig } from "../types";
 import { readThemeChoice } from "../lib/theme";
+import { useErrorModal } from "../lib/errorModal";
 
 interface OnboardingProps {
   onGenerateFaqs: (website: string) => Promise<FAQ[]>;
@@ -337,6 +338,7 @@ const Onboarding: React.FC<OnboardingProps> = ({
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
 
   const TOTAL_STEPS = 5;
   const currentStep = STEP_META[step - 1];

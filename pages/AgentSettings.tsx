@@ -28,6 +28,7 @@ import KnowledgeReadinessGate, {
 } from "../components/KnowledgeReadinessGate";
 import { formatTimezoneOptionLabel } from "@/utils/timezones";
 import { useWebcall } from "../contexts/WebcallContext";
+import { reportError } from "../lib/errorModal";
 
 // Voice display must come from saved provider config, not legacy seeded voice names.
 const TONES = ["Professional", "Friendly", "Empathetic"] as const;
@@ -565,6 +566,7 @@ const AgentSettings: React.FC<AgentSettingsProps> = ({
 
   /* ── utils ── */
   const showToast = (msg: string, ok = true) => {
+    if (!ok) return reportError(msg);
     setToast({ msg, ok });
     setTimeout(() => setToast(null), 3000);
   };

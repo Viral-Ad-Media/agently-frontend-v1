@@ -8,6 +8,7 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import AppModal from "../components/AppModal";
 import { voiceCallsApi } from "../services/voiceCallsApi";
+import { reportError } from "../lib/errorModal";
 
 type NotificationRecord = {
   id: string;
@@ -27,6 +28,8 @@ type ToastState = { message: string; tone: "success" | "error" } | null;
 type BulkAction = "read" | "unread" | "delete";
 
 const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
+  business_verification_approved: "Verification approved",
+  business_verification_rejected: "Verification not approved",
   call_completed: "Call completed",
   quote_needs_approval: "Quote needs approval",
   quote_accepted: "Quote accepted",
@@ -141,6 +144,13 @@ const getUnreadCount = (payload: unknown): number => {
 const getNotificationTarget = (notification: NotificationRecord) => {
   const entityType = notification.entityType.toLowerCase();
   const type = notification.type.toLowerCase();
+  // Business verification decisions open Phone Numbers on that country, with
+  // numbers already listed when approved (one click from buying).
+  const path = notification.metadata?.path;
+  if (typeof path === "string" && path.startsWith("/")) return path;
+  if (entityType === "business_verification" && notification.entityId) {
+    return `/phone-numbers?verification=${encodeURIComponent(notification.entityId)}`;
+  }
   const callId =
     notification.callRecordId ||
     (entityType.includes("call") ? notification.entityId : "");
@@ -211,6 +221,7 @@ const Notifications: React.FC = () => {
   const showToast = useCallback(
     (message: string, tone: "success" | "error" = "success") => {
       if (!mountedRef.current) return;
+      if (tone === "error") return reportError(message);
       setToast({ message, tone });
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       toastTimerRef.current = window.setTimeout(() => {

@@ -1,10 +1,12 @@
 import React,{useEffect,useState} from "react";
 import {api} from "../services/api";
 import {BTN_PRIMARY,BTN_SECONDARY,FIELD} from "./BrandSurface";
+import { useErrorModal } from "../lib/errorModal";
 const templates:Record<string,string>={booking_confirmation:"Booking confirmation",appointment_reminder:"Appointment reminder",missed_call_follow_up:"Missed-call follow-up",lead_nurture_follow_up:"Lead nurture follow-up",daily_summary:"Daily business summary"};
 const safeUrl=(value:string)=>/^https?:\/\//i.test(value || "") ? value : undefined;
 export default function OperatorWorkspace({agentId}:{agentId:string}) {
  const [tab,setTab]=useState("access"),[data,setData]=useState<any>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ useErrorModal(error, () => setError(""));
  const [calendarId,setCalendar]=useState(""),[senderId,setSender]=useState(""),[shared,setShared]=useState(false);
  const [trigger,setTrigger]=useState("booking_confirmation"),[approval,setApproval]=useState("review"),[hours,setHours]=useState(24),[hour,setHour]=useState(8),[minimumScore,setMinimumScore]=useState(50);
  async function refresh(){const result=await api.operatorWorkspace(agentId,tab);setData(result);if(tab==="access"){setCalendar(result.scope.calendar_integration_id || "");setSender(result.scope.emailIntegrationId || "");setShared(result.scope.allowSharedLeads);}}

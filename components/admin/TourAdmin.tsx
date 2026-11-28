@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { adminApi, type TourPageRow } from '../../services/adminApi';
+import { useErrorModal } from "../../lib/errorModal";
 
 /**
  * agently/components/admin/TourAdmin.tsx   <-- NEW FILE
@@ -20,6 +21,7 @@ const TourAdmin: React.FC = () => {
   const [pages, setPages] = useState<TourPageRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  useErrorModal(error, () => setError(""));
   const [notice, setNotice] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -55,6 +55,7 @@ import KnowledgeFileUpload, {
 } from "../components/KnowledgeFileUpload";
 import MonitoringToggle from "../components/MonitoringToggle";
 import SettingsTabs from "../components/SettingsTabs";
+import { reportError } from "../lib/errorModal";
 
 interface KnowledgeBasesProps {
   org: Organization;
@@ -254,6 +255,7 @@ const KnowledgeBases: React.FC<KnowledgeBasesProps> = ({
   );
 
   const showToast = useCallback((text: string, ok = true) => {
+    if (!ok) return reportError(text);
     setToast({ ok, text });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {

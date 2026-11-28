@@ -9,6 +9,7 @@ import { useLocation } from "react-router-dom";
 import { CallRecord, Organization } from "../types";
 import AppModal from "../components/AppModal";
 import { voiceCallsApi } from "../services/voiceCallsApi";
+import { useErrorModal } from "../lib/errorModal";
 
 type TranscriptMessage = {
   speaker: string;
@@ -638,7 +639,9 @@ const normalizeDetailResponse = (
       ? (payload as Record<string, unknown>)
       : {};
   const rawCall = (record.call || record.data || payload) as unknown;
-  const base = normalizeCall(rawCall && typeof rawCall === "object"    ? { ...fallback, ...(rawCall as Record<string, unknown>) }    : rawCall) ||
+  const base = normalizeCall(rawCall && typeof rawCall === "object"
+    ? { ...fallback, ...(rawCall as Record<string, unknown>) }
+    : rawCall) ||
     fallback || {
       id: "",
       callerName: "Unknown Caller",
@@ -707,6 +710,7 @@ const CallLogs: React.FC<CallLogsProps> = ({
   const [loading, setLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [selected, setSelected] = useState<CallDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [recordingLoading, setRecordingLoading] = useState(false);

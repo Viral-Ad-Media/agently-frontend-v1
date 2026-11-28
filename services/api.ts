@@ -1932,3 +1932,125 @@ export const twilioApi = {
     });
   },
 };
+
+// ─────────────────────────────────────────────────────────────
+// Business verification (regulated countries: UK, AU, IE, NZ, ...)
+// ─────────────────────────────────────────────────────────────
+export type VerificationField = {
+  key: string;
+  label: string;
+  help?: string;
+  required?: boolean;
+  options?: string[] | null;
+  auto?: boolean;
+};
+
+export type VerificationRequirements = {
+  country: string;
+  countryName: string;
+  numberType: string;
+  required: boolean;
+  businessFields: VerificationField[];
+  needsAddress: boolean;
+  addressNote: string;
+  documents: Array<{
+    key: string;
+    label: string;
+    help: string;
+    addressOnly: boolean;
+    options: Array<{
+      type: string;
+      label: string;
+      needsFile: boolean;
+      fields: VerificationField[];
+    }>;
+  }>;
+};
+
+export type BusinessVerificationStatus =
+  | 'draft'
+  | 'needs_changes'
+  | 'submitted'
+  | 'in_review'
+  | 'approved'
+  | 'rejected';
+
+export type BusinessVerification = {
+  id: string;
+  country: string;
+  countryName: string;
+  numberType: string;
+  status: BusinessVerificationStatus;
+  businessName: string;
+  details: Record<string, string>;
+  address: Record<string, string>;
+  documents: Array<{
+    requirement: string;
+    type: string;
+    label: string;
+    fileName: string | null;
+    uploadedAt: string | null;
+  }>;
+  issues: string[];
+  rejectionReason: string | null;
+  submittedAt: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const businessVerificationApi = {
+  async requirements(country: string, type = 'local') {
+    return request<{ requirements: VerificationRequirements }>(
+      `/api/business-verification/requirements?country=${encodeURIComponent(country)}&type=${encodeURIComponent(type)}`,
+    );
+  },
+  async list() {
+    return request<{ verifications: BusinessVerification[] }>('/api/business-verification');
+  },
+  async create(payload: {
+    country: string;
+    numberType?: string;
+    details: Record<string, string>;
+    address?: Record<string, string>;
+  }) {
+    return request<{ verification: BusinessVerification }>('/api/business-verification', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+  async uploadDocument(
+    id: string,
+    payload: {
+      requirement: string;
+      documentType: string;
+      fields?: Record<string, string>;
+      fileName: string;
+      mimeType: string;
+      data: string;
+    },
+  ) {
+    return request<{ verification: BusinessVerification }>(
+      `/api/business-verification/${encodeURIComponent(id)}/documents`,
+      { method: 'POST', body: payload },
+    );
+  },
+  async submit(id: string) {
+    return request<{ verification: BusinessVerification }>(
+      `/api/business-verification/${encodeURIComponent(id)}/submit`,
+      { method: 'POST' },
+    );
+  },
+  async refresh(id: string) {
+    return request<{ verification: BusinessVerification }>(
+      `/api/business-verification/${encodeURIComponent(id)}/refresh`,
+      { method: 'POST' },
+    );
+  },
+  async remove(id: string) {
+    return request<{ success: boolean }>(
+      `/api/business-verification/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    );
+  },
+};

@@ -7,6 +7,7 @@ import {
 import type { BusinessProfile, User, WorkspaceSettings } from "../types";
 import SettingsTabs from "../components/SettingsTabs";
 import SessionSecurity from '../components/SessionSecurity';
+import { useErrorModal } from "../lib/errorModal";
 
 interface SettingsPayload {
   timezone: string;
@@ -91,6 +92,14 @@ const Settings: React.FC<SettingsProps> = ({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  // Errors open the app-wide popup; success messages stay inline.
+  useErrorModal(message?.type === "error" ? message.text : null, () =>
+    setMessage(null),
+  );
+  useErrorModal(
+    passwordMessage?.type === "error" ? passwordMessage.text : null,
+    () => setPasswordMessage(null),
+  );
 
   useEffect(() => {
     if (isEditing) return;

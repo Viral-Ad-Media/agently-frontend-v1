@@ -3,6 +3,7 @@ import {
   adminApi,
   type PlatformBillingPricing,
 } from "../../services/adminApi";
+import { useErrorModal } from "../../lib/errorModal";
 
 const DEFAULTS: PlatformBillingPricing = {
   minimumTopUpUsd: 10,
@@ -35,6 +36,7 @@ const BillingPricingAdmin: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useErrorModal(error, () => setError(""));
   const [success, setSuccess] = useState("");
 
   const load = async () => {

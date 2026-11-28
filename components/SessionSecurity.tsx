@@ -1,9 +1,11 @@
 import React, {useEffect,useState} from 'react';
 import {api} from '../services/api';
 import {clearSessionToken} from '../services/session';
+import { useErrorModal } from "../lib/errorModal";
 type Session=Awaited<ReturnType<typeof api.listSessions>>['sessions'][number];
 export default function SessionSecurity(){
  const [sessions,setSessions]=useState<Session[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useErrorModal(error, () => setError(''));
  const refresh=async()=>{try{const result=await api.listSessions();setSessions(result.sessions);setError('');}catch(e){setError(e instanceof Error?e.message:'Could not load signed-in devices.');}};
  useEffect(()=>{void refresh();},[]);
  const signOut=async(id?:string)=>{

@@ -12,6 +12,7 @@ import BrandSurface, {
 import { api } from "../services/api";
 import type { User } from "../types";
 import type { MergedBooking, MergedBookingsResponse } from "../services/api";
+import { useErrorModal } from "../lib/errorModal";
 
 /*
  * Bookings: every appointment, across every connected calendar account, on one
@@ -150,6 +151,7 @@ const STATUS_NOTE: Partial<Record<MergedBooking["status"], string>> = {
 const Bookings: React.FC<{ user?: User | null }> = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  useErrorModal(error, () => setError(null));
   const [data, setData] = useState<MergedBookingsResponse | null>(null);
   const [filter, setFilter] = useState<Filter>("upcoming");
   const [accountId, setAccountId] = useState<string>("all");
