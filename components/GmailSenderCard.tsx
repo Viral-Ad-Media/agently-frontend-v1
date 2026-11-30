@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BTN_PRIMARY, BTN_QUIET, CARD, EYEBROW } from "./BrandSurface";
 import { api, apiBaseUrl } from "../services/api";
+import { integrationStartHref } from "../utils/runtimeUrls";
 import type { GmailConnection } from "../services/api";
 import { useErrorModal } from "../lib/errorModal";
 
@@ -48,7 +49,7 @@ export default function GmailSenderCard() {
   const connect = () =>
     run("connect", async () => {
       const { url } = await api.createIntegrationStartToken("gmail");
-      window.location.href = `${apiBaseUrl}${url}`;
+      window.location.href = integrationStartHref(apiBaseUrl, url);
     });
 
   return (

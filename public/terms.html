@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms of Service — Agently</title>
+    <meta
+      name="description"
+      content="The terms that govern use of Agently's AI calling, lead management, website chat and related services."
+    />
+    <link rel="canonical" href="https://www.agentlycall.com/terms" />
+    <link rel="icon" href="/agently-favicon.png" />
+    <!--
+      This is the CANONICAL, server-served terms of service, for the same
+      reason as privacy.html: the app is a hash-router SPA behind a catch-all
+      rewrite, so /terms used to return the marketing landing page with HTTP
+      200. Google's OAuth consent screen links to this URL, and its reviewers
+      must see the terms, not marketing copy.
+
+      A vercel.json rewrite maps /terms to this file ahead of the catch-all.
+
+      pages/Terms.tsx renders the same terms inside the app. Keep the two in
+      step: if you change one, change the other.
+    -->
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --accent: #4f46e5;
+        --rule: #e2e8f0;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--muted);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.7;
+      }
+      .wrap { max-width: 56rem; margin: 0 auto; padding: 5rem 1rem 6rem; }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        margin: 0 0 1rem;
+        text-align: center;
+      }
+      h1 {
+        color: var(--fg);
+        font-size: clamp(2.5rem, 7vw, 4.5rem);
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        margin: 0 0 1.5rem;
+        text-align: center;
+      }
+      .lede { font-size: 1.125rem; text-align: center; margin: 0 auto 4rem; max-width: 42rem; }
+      h2 {
+        color: var(--fg);
+        font-size: 1.5rem;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        margin: 3rem 0 1rem;
+      }
+      ul { padding-left: 1.25rem; }
+      li { margin-bottom: 0.75rem; }
+      strong { color: var(--fg); }
+      a { color: var(--accent); }
+      footer {
+        margin-top: 4rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--rule);
+        font-size: 0.9rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0b1120;
+          --fg: #f8fafc;
+          --muted: #94a3b8;
+          --accent: #818cf8;
+          --rule: #1e293b;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #818cf8;
+        --rule: #1e293b;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="eyebrow">Legal</p>
+      <h1>Terms of Service.</h1>
+      <p class="lede">
+        Effective 5 October 2026 · Please read these terms before using Agently.
+      </p>
+
+      <h2>1. Agreement and the service</h2>
+      <p>
+        These Terms govern access to Agently's calling, lead management, website chat and
+        related customer-engagement services. By creating an account or using the service,
+        you confirm that you can enter a binding agreement for yourself or the business you
+        represent. You are responsible for the accuracy of your account information and for
+        activity under your account.
+      </p>
+
+      <h2>2. Acceptable use</h2>
+      <p>
+        You may use Agently only for lawful business purposes and with all notices,
+        permissions and consents required in the countries where you operate.
+      </p>
+      <ul>
+        <li>
+          <strong>No fraud or impersonation.</strong> Do not deceive people, misrepresent
+          identity, falsify caller information, or use the service to obtain money,
+          credentials or confidential information dishonestly.
+        </li>
+        <li>
+          <strong>No unlawful outreach.</strong> Do not send spam, harass people, evade
+          consent requirements, or violate telemarketing, privacy, recording or do-not-call
+          laws.
+        </li>
+        <li>
+          <strong>No harmful content.</strong> Do not distribute malware, facilitate abuse,
+          exploit minors, infringe intellectual property or interfere with the service.
+        </li>
+      </ul>
+      <p>
+        We may restrict or suspend access where we reasonably believe an account threatens
+        people, the platform or compliance with law. Serious or repeated violations may
+        result in termination.
+      </p>
+
+      <h2>3. Billing, usage and refunds</h2>
+      <p>
+        Agently currently offers pay-as-you-go services with the minimum funding amount
+        shown at purchase. Charges may depend on usage, providers, destinations or enabled
+        services. You authorize the charges you approve in the product and are responsible
+        for applicable taxes.
+      </p>
+      <p>
+        <strong>Purchased credits and completed usage are generally non-refundable.</strong>
+        This includes unused balances after a change of mind, except where a refund is
+        required by law. If you believe there is a duplicate charge, a technical billing
+        error or unauthorized activity, contact support promptly so we can investigate.
+        Custom or monthly plans may carry additional written terms shown before purchase.
+      </p>
+
+      <h2>4. Your information and privacy</h2>
+      <p>
+        We use account, contact, conversation, lead, chat, usage and technical information
+        to provide, secure, support and improve the services you choose to use. We do not
+        sell your personal information to third parties. We do not permit third-party
+        advertising networks to use your private workspace data for their own advertising.
+      </p>
+      <p>
+        We may share the minimum information necessary with infrastructure,
+        communications, payment, analytics and support providers that process data for us
+        under appropriate contractual safeguards. We may also disclose information when
+        required by law, to protect rights and safety, or as part of a business transaction
+        subject to confidentiality and applicable law.
+      </p>
+      <p>
+        You remain responsible for the data you upload and for giving any notices or
+        obtaining any consent required from your customers and contacts. Requests about
+        access, correction or deletion can be sent to the contact below. Some records may be
+        retained where required for security, billing, dispute resolution or legal
+        compliance. How we handle data from connected Google Calendar and Gmail accounts is
+        described in our <a href="/privacy">Privacy Policy</a>.
+      </p>
+
+      <h2>5. Security and account protection</h2>
+      <p>
+        We use reasonable administrative, technical and organizational safeguards designed
+        to protect information. No online service can guarantee absolute security. Keep your
+        credentials confidential, use strong passwords and notify us promptly if you suspect
+        unauthorized access. We will never ask you to disclose your password by email.
+      </p>
+
+      <h2>6. Availability and responsibility</h2>
+      <p>
+        The service may depend on telecommunications networks and third-party providers, and
+        interruptions can occur. Agently is provided on an “as available” basis to the extent
+        permitted by law. You should not rely on the service as the sole means of reaching
+        emergency services or handling safety-critical communications.
+      </p>
+      <p>
+        To the extent permitted by law, Agently is not liable for indirect, incidental,
+        special or consequential losses, lost profits, or losses caused by misuse,
+        third-party systems or events outside our reasonable control. Nothing in these Terms
+        excludes rights or liability that cannot legally be excluded.
+      </p>
+
+      <h2>7. Changes and termination</h2>
+      <p>
+        We may update the service and these Terms as Agently evolves. Material changes will
+        be communicated through the service or appropriate contact channel before they take
+        effect where required. Continued use after the effective date means you accept the
+        revised Terms. You may stop using the service at any time; amounts already charged
+        remain subject to the billing terms above.
+      </p>
+
+      <h2>8. Questions or concerns</h2>
+      <p>
+        For billing, privacy, legal or account questions, email
+        <a href="mailto:agentlycallsupport@gmail.com">agentlycallsupport@gmail.com</a>.
+        These Terms are governed by applicable law and do not limit mandatory consumer or
+        data-protection rights that apply to you.
+      </p>
+
+      <footer>
+        <a href="/privacy">Privacy Policy</a> · <a href="/">&larr; Back to Agently</a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1434,7 +1434,19 @@ const LandingPage: React.FC = () => {
             Agently
           </div>
           <div className="flex items-center justify-between gap-4 flex-wrap text-[12px] text-[#8e97a1] border-t border-[rgba(255,255,255,0.12)] pt-7 max-[479px]:justify-center max-[479px]:text-center">
-            <p className="m-0">© 2026 Agently. All rights reserved.</p>
+            <p className="m-0">
+              © 2026 Agently. All rights reserved. ·{" "}
+              {/* Plain links to the server-served pages (privacy.html,
+                  terms.html): Google's OAuth verification requires the home
+                  page to link to the privacy policy. */}
+              <a href="/privacy" className="text-[var(--on-deep)] hover:underline">
+                Privacy Policy
+              </a>{" "}
+              ·{" "}
+              <a href="/terms" className="text-[var(--on-deep)] hover:underline">
+                Terms of Service
+              </a>
+            </p>
             <p className="m-0">
               <a href={DEMO_PHONE_HREF} className="text-[var(--on-deep)]">
                 {DEMO_PHONE_DISPLAY}

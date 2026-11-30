@@ -115,7 +115,70 @@ const Privacy: React.FC = () => {
           </section>
 
           <section className="mb-12">
-            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">8. Contact Us</h2>
+            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">8. Gmail Integration (sending email)</h2>
+            <p>
+              If you connect a Gmail account in Settings &rarr; Integrations, Agently uses it only to{' '}
+              <strong className="text-slate-900">send</strong> emails on your behalf from that address &mdash; for example a
+              follow-up, a meeting invite, a booking confirmation or a link to a caller your AI voice agent spoke with. Connecting
+              is optional.
+            </p>
+            <p className="mt-6"><strong className="text-slate-900">What we access from Google, and why:</strong></p>
+            <ul className="mt-4 space-y-3">
+              <li>
+                <strong className="text-slate-900">Send email on your behalf</strong> (<code>gmail.send</code>) &mdash; to deliver
+                emails that you send from Agently, or that an email automation you have switched on sends for you. This permission
+                can only send mail. Agently cannot read, search, delete or change the messages in your mailbox, and it does not
+                create drafts in Gmail; the email is written inside Agently and Gmail only delivers it.
+              </li>
+              <li>
+                <strong className="text-slate-900">Basic profile</strong> (<code>openid</code>, <code>email</code>, <code>profile</code>) &mdash; to
+                show which Gmail address is connected, so you know which address emails will come from.
+              </li>
+            </ul>
+            <p className="mt-6">
+              <strong className="text-slate-900">When emails are sent.</strong> Agently sends an email only when a member of your
+              team sends it, or when you have switched on an automation for that kind of email (such as booking confirmations).
+              Automations are off until you turn them on, and a daily sending limit applies to each workspace.
+            </p>
+            <p className="mt-6">
+              <strong className="text-slate-900">What we store.</strong> Your Gmail credentials are encrypted at rest with
+              AES-256-GCM and bound to your organisation, in the same way as calendar credentials. For each email sent we keep a
+              short record &mdash; the recipient address, the subject line, the time, whether it was delivered and Gmail's message
+              ID &mdash; so you can see what was sent and so the sending limit can be enforced. We do not keep a copy of messages
+              already in your mailbox, because we never read them.
+            </p>
+            <p className="mt-6">
+              Agently's use of information received from Google APIs adheres to the{' '}
+              <a
+                className="text-indigo-600 underline"
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including the Limited Use requirements. We do not use Gmail data for advertising, we do not sell it, we do not use
+              it to train AI models, and we do not allow humans to read it except where required for security, to comply with the
+              law, or with your explicit consent.
+            </p>
+            <p className="mt-6">
+              <strong className="text-slate-900">Disconnecting.</strong> You can disconnect Gmail at any time in Settings &rarr;
+              Integrations. Doing so revokes Agently's access at Google and deletes the stored credentials. You can also revoke
+              access directly at{' '}
+              <a
+                className="text-indigo-600 underline"
+                href="https://myaccount.google.com/permissions"
+                target="_blank"
+                rel="noreferrer"
+              >
+                myaccount.google.com/permissions
+              </a>
+              .
+            </p>
+          </section>
+
+          <section className="mb-12">
+            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">9. Contact Us</h2>
             <p>If you have any questions about our Privacy Policy, please contact us at agentlycallsupport@gmail.com.</p>
           </section>
         </div>

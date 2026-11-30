@@ -14,6 +14,7 @@ import BrandSurface, {
   PILL,
 } from "../components/BrandSurface";
 import { api, apiBaseUrl } from "../services/api";
+import { integrationStartHref } from "../utils/runtimeUrls";
 import type {
   CalendarConnection,
   CalendarConnectionStatus,
@@ -226,7 +227,7 @@ const Integrations: React.FC<{ user: User | null }> = ({ user }) => {
     setConnectingProvider(provider);
     try {
       const { url } = await api.createIntegrationStartToken(provider);
-      window.location.href = `${apiBaseUrl}${url}`;
+      window.location.href = integrationStartHref(apiBaseUrl, url);
     } catch (error) {
       setBanner({
         kind: "err",

@@ -141,4 +141,14 @@ export function resolveAppBaseUrl(): string {
   return origin;
 }
 
+/*
+ * Where to send the browser to begin an OAuth connection. The API answers with
+ * a path on itself, or — once the Google redirect URI lives on our own domain
+ * (api.agentlycall.com) — an absolute URL on that host, because the start hop
+ * and the provider callback must share a host for the nonce cookie.
+ */
+export function integrationStartHref(apiBaseUrl: string, url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `${apiBaseUrl}${url}`;
+}
+
 export { DEFAULT_BACKEND_URL };
