@@ -755,6 +755,10 @@ export const voiceCallsApi = {
       });
       return normalizeAvailableTwilioNumbersResponse(payload);
     },
+    async getTwilioNumberPrice(country: string, type: string) {
+      const qs = new URLSearchParams({ country: country || 'US', type: type || 'local' });
+      return request<{ available: boolean; priceUsd?: number; period?: string }>(`/api/twilio/numbers/price?${qs.toString()}`);
+    },
     async purchaseTwilioNumber(payload: unknown) {
       return request<Record<string, any>>('/api/twilio/numbers/purchase', { method: 'POST', body: payload });
     },

@@ -283,6 +283,34 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
   // mobile. Both are now in-app modals.
   const [purchaseTarget, setPurchaseTarget] =
     useState<AvailableTwilioNumber | null>(null);
+  // Price shown in the confirm dialog before anything is charged.
+  const [purchasePrice, setPurchasePrice] = useState<
+    { loading: boolean; priceUsd?: number } | null
+  >(null);
+  useEffect(() => {
+    if (!purchaseTarget) {
+      setPurchasePrice(null);
+      return;
+    }
+    let cancelled = false;
+    setPurchasePrice({ loading: true });
+    const t = purchaseTarget as any;
+    voiceCallsApi.phoneNumbers
+      .getTwilioNumberPrice(
+        t.isoCountry || t.iso_country || "US",
+        t.numberType || t.type || "local",
+      )
+      .then((r) => {
+        if (!cancelled)
+          setPurchasePrice({ loading: false, priceUsd: r?.available ? r.priceUsd : undefined });
+      })
+      .catch(() => {
+        if (!cancelled) setPurchasePrice({ loading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [purchaseTarget]);
   // Release is permanent, so the confirmation is typing the number rather than
   // clicking a button. The server enforces the same thing independently — the
   // UI is not the guard, it is the explanation.
@@ -1425,9 +1453,12 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
             </button>
             <button
               onClick={() => void confirmPurchase()}
-              className="rounded-xl bg-slate-900 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:bg-amber-600"
+              disabled={!!purchasePrice?.loading}
+              className="rounded-xl bg-slate-900 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:bg-amber-600 disabled:opacity-50"
             >
-              Buy this number
+              {purchasePrice?.priceUsd != null
+                ? `Buy for $${purchasePrice.priceUsd.toFixed(2)}`
+                : "Buy this number"}
             </button>
           </div>
         }
@@ -1441,7 +1472,24 @@ const PhoneNumbers: React.FC<PhoneNumbersProps> = ({
           number is set up for calls and texts automatically.
         </p>
         <p className="mt-2 text-xs text-slate-500">
-          If anything goes wrong during setup, the number is returned and you
+<div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">
+            You'll be charged
+          </p>
+          <p className="text-lg font-black text-slate-900">
+            {purchasePrice?.loading
+              ? "Checking price…"
+              : purchasePrice?.priceUsd != null
+                ? `$${purchasePrice.priceUsd.toFixed(2)}`
+                : "Price unavailable"}
+            {purchasePrice?.priceUsd != null && (
+              <span className="ml-1 text-xs font-bold text-slate-500">
+                now, for the first month
+              </span>
+            )}
+          </p>
+        </div>
+                  If anything goes wrong during setup, the number is returned and you
           are not charged.
         </p>
       </AppModal>
