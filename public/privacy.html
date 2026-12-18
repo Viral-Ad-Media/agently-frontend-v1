@@ -280,7 +280,73 @@
         >.
       </p>
 
-      <h2>9. Contact Us</h2>
+      <h2>9. How We Protect Sensitive Data</h2>
+      <p>
+        We treat the following as sensitive data: your account credentials, the access tokens
+        for accounts you connect (Google Calendar, Gmail and Calendly), data received from
+        Google APIs, and the personal details of callers and contacts (names, phone numbers,
+        email addresses, call recordings and transcripts). We protect it with these measures:
+      </p>
+      <ul>
+        <li>
+          <strong>Encryption in transit.</strong> All traffic between your browser or device
+          and Agently, and between Agently and Google, travels over HTTPS (TLS). Our API
+          instructs browsers to refuse unencrypted connections (HTTP Strict Transport
+          Security).
+        </li>
+        <li>
+          <strong>Encryption at rest.</strong> OAuth access and refresh tokens for Google and
+          Calendly are encrypted with AES-256-GCM before they are stored. Each token is
+          cryptographically bound to your organisation and connection, so a copied token
+          cannot be decrypted in another account. The encryption key is kept in AWS Secrets
+          Manager, separate from the database, and every access to it is logged. Our
+          database is hosted with a provider that encrypts all stored data at rest.
+        </li>
+        <li>
+          <strong>Passwords.</strong> Account passwords are stored only as salted bcrypt
+          hashes, never in readable form. Sign-in and verification-code requests are
+          rate-limited to protect against guessing attacks.
+        </li>
+        <li>
+          <strong>Access control.</strong> Every request to our API is authenticated, and the
+          data returned is limited to your own organisation. Within an organisation, roles
+          (Owner, Admin, Viewer) are enforced on our servers, not only in the app. Sessions
+          expire automatically, can be signed out remotely, and the account owner can see
+          which devices are signed in.
+        </li>
+        <li>
+          <strong>Limited staff access.</strong> Only authorised Agently personnel who need it
+          to run and support the service can reach production systems, and administrative
+          access requires a password plus a time-based one-time code (two-step
+          verification). Staff do not read data received from Google APIs except as
+          described in sections 7 and 8.
+        </li>
+        <li>
+          <strong>Data minimisation.</strong> We request only the Google permissions each
+          feature needs. Calendar availability uses free/busy information, and Gmail access
+          is send-only, so Agently cannot read your mailbox.
+        </li>
+        <li>
+          <strong>Secure logging.</strong> Passwords, tokens, API keys and verification codes
+          are automatically removed from our application logs.
+        </li>
+        <li>
+          <strong>Revocation and deletion.</strong> When you disconnect an integration, we
+          revoke Agently's access at the provider and permanently delete the stored tokens.
+        </li>
+        <li>
+          <strong>Incident response.</strong> If a security incident affects your personal
+          data, we will investigate it promptly and notify you and the relevant authorities
+          as required by applicable law.
+        </li>
+      </ul>
+      <p>
+        No method of transmission or storage is completely secure, but we review and improve
+        these safeguards on an ongoing basis. To report a security concern, please email us at
+        the address below.
+      </p>
+
+      <h2>10. Contact Us</h2>
       <p>
         If you have any questions about our Privacy Policy, please contact us at
         <a href="mailto:agentlycallsupport@gmail.com">agentlycallsupport@gmail.com</a>.

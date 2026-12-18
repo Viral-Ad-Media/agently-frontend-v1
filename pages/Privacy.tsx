@@ -178,7 +178,67 @@ const Privacy: React.FC = () => {
           </section>
 
           <section className="mb-12">
-            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">9. Contact Us</h2>
+            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">9. How We Protect Sensitive Data</h2>
+            <p>
+              We treat the following as sensitive data: your account credentials, the access tokens for accounts you connect
+              (Google Calendar, Gmail and Calendly), data received from Google APIs, and the personal details of callers and
+              contacts (names, phone numbers, email addresses, call recordings and transcripts). We protect it with these measures:
+            </p>
+            <ul className="mt-4 space-y-3">
+              <li>
+                <strong className="text-slate-900">Encryption in transit.</strong> All traffic between your browser or device and
+                Agently, and between Agently and Google, travels over HTTPS (TLS). Our API instructs browsers to refuse unencrypted
+                connections (HTTP Strict Transport Security).
+              </li>
+              <li>
+                <strong className="text-slate-900">Encryption at rest.</strong> OAuth access and refresh tokens for Google and
+                Calendly are encrypted with AES-256-GCM before they are stored. Each token is cryptographically bound to your
+                organisation and connection, so a copied token cannot be decrypted in another account. The encryption key is kept
+                in AWS Secrets Manager, separate from the database, and every access to it is logged. Our database is hosted with a
+                provider that encrypts all stored data at rest.
+              </li>
+              <li>
+                <strong className="text-slate-900">Passwords.</strong> Account passwords are stored only as salted bcrypt hashes,
+                never in readable form. Sign-in and verification-code requests are rate-limited to protect against guessing attacks.
+              </li>
+              <li>
+                <strong className="text-slate-900">Access control.</strong> Every request to our API is authenticated, and the data
+                returned is limited to your own organisation. Within an organisation, roles (Owner, Admin, Viewer) are enforced on
+                our servers, not only in the app. Sessions expire automatically, can be signed out remotely, and the account owner
+                can see which devices are signed in.
+              </li>
+              <li>
+                <strong className="text-slate-900">Limited staff access.</strong> Only authorised Agently personnel who need it to
+                run and support the service can reach production systems, and administrative access requires a password plus a
+                time-based one-time code (two-step verification). Staff do not read data received from Google APIs except as
+                described in sections 7 and 8.
+              </li>
+              <li>
+                <strong className="text-slate-900">Data minimisation.</strong> We request only the Google permissions each feature
+                needs. Calendar availability uses free/busy information, and Gmail access is send-only, so Agently cannot read your
+                mailbox.
+              </li>
+              <li>
+                <strong className="text-slate-900">Secure logging.</strong> Passwords, tokens, API keys and verification codes are
+                automatically removed from our application logs.
+              </li>
+              <li>
+                <strong className="text-slate-900">Revocation and deletion.</strong> When you disconnect an integration, we revoke
+                Agently's access at the provider and permanently delete the stored tokens.
+              </li>
+              <li>
+                <strong className="text-slate-900">Incident response.</strong> If a security incident affects your personal data, we
+                will investigate it promptly and notify you and the relevant authorities as required by applicable law.
+              </li>
+            </ul>
+            <p className="mt-6">
+              No method of transmission or storage is completely secure, but we review and improve these safeguards on an ongoing
+              basis. To report a security concern, please email us at the address below.
+            </p>
+          </section>
+
+          <section className="mb-12">
+            <h2 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">10. Contact Us</h2>
             <p>If you have any questions about our Privacy Policy, please contact us at agentlycallsupport@gmail.com.</p>
           </section>
         </div>
