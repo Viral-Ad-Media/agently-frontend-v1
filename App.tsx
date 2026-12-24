@@ -31,7 +31,7 @@ import { subscribeToOrgRealtime } from "./services/realtime";
 import ErrorModalHost from "./components/ErrorModalHost";
 
 const ROUTE_CHUNK_RELOAD_PREFIX = "agently:route-chunk-reload:";
-const ROUTE_CHUNK_STALL_MS = 20000;
+const ROUTE_CHUNK_STALL_MS = 12000;
 
 /**
  * Recover once from a stale route chunk after a production deployment.
