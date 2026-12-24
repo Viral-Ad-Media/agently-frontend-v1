@@ -28,6 +28,20 @@ const suggestions = [
   "Find leads tagged VIP.",
 ];
 
+const browserTimeZone = () => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { return undefined; }
+};
+
+/** Saved actions as review cards. Cancelled ones stay in Action history only. */
+const cardsFrom = (actions: any[] = [], agentName: string): ActionCard[] => actions
+  .filter((action) => action.state !== "cancelled")
+  .map((action) => ({
+    ...action,
+    agentName,
+    state: action.state === "processing" ? "working" : action.result?.partial ? "partial" : action.state,
+    result: action.result?.message || (action.result?.sent != null ? `Sent ${action.result.sent} of ${action.result.total}.` : undefined),
+  }));
+
 const friendlyError = (error: unknown) =>
   error instanceof Error ? error.message : "That request did not complete. Please try again.";
 
@@ -53,7 +67,8 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   useErrorModal(error, () => setError(""));
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const conversationRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const lastAnnouncedAgentId = useRef(agentId);
   const webcall = useWebcall();
 
@@ -71,15 +86,33 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
     } catch { /* Optional preference only. */ }
   }, [agentId, storageKey]);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, cards]);
+    // Scroll the conversation itself. scrollIntoView also scrolls the page,
+    // which pulled the chat away from the owner after every message.
+    const conversation = conversationRef.current;
+    if (conversation) conversation.scrollTop = conversation.scrollHeight;
+  }, [messages, busy]);
 
   useEffect(()=>{
     let active=true;
     if(!selectedAgent?.id || !user || !["Owner","Admin"].includes(user.role))return;
-    api.operatorWorkspace(selectedAgent.id,"actions").then(data=>{if(active)setCards((data.actions || []).map((action:any)=>({...action,agentName:selectedAgent.name,state:action.state==="processing" ? "working" : action.result?.partial ? "partial" : action.state,result:action.result?.message || (action.result?.sent != null ? `Sent ${action.result.sent} of ${action.result.total}.` : undefined)})));}).catch(()=>{});
+    api.operatorWorkspace(selectedAgent.id,"actions").then(data=>{if(active)setCards(cardsFrom(data.actions,selectedAgent.name));}).catch(()=>{});
     return()=>{active=false;};
   },[selectedAgent?.id,user?.id]);
+
+  // Long lists are sent after the approval request returns.
+  const sending = cards.some((card) => card.state === "working" && card.id !== actionBusyId);
+  useEffect(() => {
+    if (!sending || !selectedAgent?.id) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      api.operatorWorkspace(selectedAgent.id, "actions").then((data) => {
+        if (!active) return;
+        const latest = new Map(cardsFrom(data.actions, selectedAgent.name).map((card) => [card.id, card]));
+        setCards((current) => current.map((card) => card.state === "working" ? latest.get(card.id) || card : card));
+      }).catch(() => { /* Try again on the next tick. */ });
+    }, 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [sending, selectedAgent?.id]);
   if (!user || !["Owner", "Admin"].includes(user.role)) return <Navigate to="/dashboard" replace />;
 
   const send = async (event?: FormEvent, submittedText?: string) => {
@@ -96,6 +129,7 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
         agentId: selectedAgent.id,
         message: text,
         history: prior.slice(-14).map(({ role, content }) => ({ role, content })),
+        timeZone: browserTimeZone(),
       });
       setMessages((current) => [...current, {
         role: "assistant",
@@ -112,6 +146,7 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
       setMessages((current) => [...current, { role: "assistant", content: `I couldn’t complete that request. ${friendlyError(requestError)}` }]);
     } finally {
       setBusy(false);
+      composerRef.current?.focus({ preventScroll: true });
     }
   };
 
@@ -121,6 +156,10 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
     setCards((current) => current.map((item) => item.id === card.id ? { ...item, state: "working" } : item));
     try {
       const result = await api.confirmOperatorAction(card.id);
+      if (result.processing) {
+        setCards((current) => current.map((item) => item.id === card.id ? { ...item, result: `Sending ${result.total} emails. You can keep working; this updates by itself.` } : item));
+        return;
+      }
       const failures = result.results?.filter((item) => !item.sent) || [];
       const detail = result.message || (card.type === "send_emails"
         ? result.success
@@ -141,9 +180,11 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
     setActionBusyId(card.id);
     try {
       await api.cancelOperatorAction(card.id);
-      setCards((current) => current.map((item) => item.id === card.id ? { ...item, state: "cancelled", result: "Cancelled. No email was sent and no calendar change was made." } : item));
+      setCards((current) => current.filter((item) => item.id !== card.id));
     } catch (requestError) {
-      setError(friendlyError(requestError));
+      // Already gone on the server (expired drafts are cleaned up): clear it here too.
+      if ((requestError as { status?: number })?.status === 404) setCards((current) => current.filter((item) => item.id !== card.id));
+      else setError(friendlyError(requestError));
     } finally {
       setActionBusyId(null);
     }
@@ -201,8 +242,8 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
             <p className="mt-2 text-sm text-[var(--muted)]">The operator needs an agent so it knows which business, calendar, and knowledge base you mean.</p>
           </div>
         ) : (
-          <div className="grid flex-1 gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
-            <section className={`${CARD} flex min-h-[520px] flex-col overflow-hidden`} aria-label="Owner operator conversation">
+          <div className="grid flex-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
+            <section className={`${CARD} flex h-[min(720px,calc(100dvh-140px))] min-h-[420px] flex-col overflow-hidden`} aria-label="Owner operator conversation">
               <div className="flex items-center justify-between gap-4 border-b border-[var(--line)] px-5 py-4 sm:px-6">
                 <div>
                   <p className="text-sm font-semibold">{selectedAgent?.name}</p>
@@ -212,7 +253,7 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
                   <span className="h-2 w-2 rounded-full bg-emerald-500" /> Separate from Live Call
                 </span>
               </div>
-              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
+              <div ref={conversationRef} data-testid="operator-conversation" className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" aria-live="polite">
                 {!messages.length && (
                   <div className="mx-auto max-w-xl py-8 text-center">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--orange-tint)] text-[var(--orange-deep)]"><i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" /></div>
@@ -235,12 +276,12 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
                   </article>
                 ))}
                 {busy && <div className="flex items-center gap-2 text-sm text-[var(--muted)]" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-[var(--orange)]" /> Looking into that…</div>}
-                <div ref={bottomRef} />
               </div>
               <form onSubmit={(event) => void send(event)} className="border-t border-[var(--line)] bg-[var(--bg)] p-3 sm:p-4">
                 {error && <p role="alert" className="mb-2 text-xs text-red-700">{error}</p>}
                 <div className="flex items-end gap-2">
                   <textarea
+                    ref={composerRef}
                     aria-label="Message your operator"
                     className={`${FIELD} max-h-36 min-h-[48px] resize-y`}
                     placeholder="Ask about the business, or give the operator a task…"
@@ -248,7 +289,6 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={handleComposerKeyDown}
-                    disabled={busy}
                   />
                   <button className={BTN_PRIMARY} type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><i className="fa-solid fa-arrow-up" aria-hidden="true" /><span className="hidden sm:inline">Send</span></button>
                 </div>
@@ -273,7 +313,7 @@ const Operator: React.FC<{ org: Organization; user: User | null }> = ({ org, use
                   <div className="space-y-3 p-4">
                     <p className="text-sm text-[var(--muted)]">{card.summary}</p>
                     {card.state === "pending" && card.expiresAt && <p className="text-[11px] text-[var(--muted)]">Review by {new Date(card.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}; drafts expire for safety.</p>}
-                    {card.type === "send_emails" && card.recipients?.map((recipient, index) => <div key={`${recipient.to}-${index}`} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3"><p className="text-xs font-semibold">{recipient.name} <span className="font-normal text-[var(--muted)]">· {recipient.to}</span></p><p className="mt-2 text-xs font-semibold">{recipient.subject}</p><p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-[var(--muted)]">{recipient.body}</p></div>)}
+                    {card.type === "send_emails" && Boolean(card.recipients?.length) && <div className="max-h-96 space-y-3 overflow-y-auto">{card.recipients?.map((recipient, index) => <div key={`${recipient.to}-${index}`} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3"><p className="text-xs font-semibold">{recipient.name} <span className="font-normal text-[var(--muted)]">· {recipient.to}</span></p><p className="mt-2 text-xs font-semibold">{recipient.subject}</p><p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-[var(--muted)]">{recipient.body}</p></div>)}</div>}
                     {card.type === "reschedule_appointment" && <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 text-sm"><p className="font-medium">{card.appointment}</p><p className="mt-2 text-xs text-[var(--muted)]">Current: {card.oldTime}</p><p className="mt-1 text-xs font-medium text-[var(--orange-deep)]">Proposed: {card.newTime}</p></div>}
                     {card.state === "pending" && <div className={PANEL_ACCENT + " p-3 text-xs leading-5 text-[var(--ink)]"}>{card.type === "send_emails" ? "Review every recipient and draft. Confirming sends these emails through your connected Gmail account." : "Confirming moves the appointment on this business calendar. The time will be checked again before the change."}</div>}
                     {card.result && <p className={`text-xs leading-5 ${card.state === "completed" ? "text-emerald-800" : card.state === "partial" ? "text-amber-800" : card.state === "failed" ? "text-red-700" : "text-[var(--muted)]"}`} role={card.state === "failed" ? "alert" : undefined}>{card.result}</p>}

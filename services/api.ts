@@ -91,6 +91,8 @@ export type OperatorChatResult = {
 export type OperatorActionResult = {
   success: boolean;
   partial?: boolean;
+  /** A long list is still being sent; follow it through the action list. */
+  processing?: boolean;
   message?: string;
   sent?: number;
   total?: number;
@@ -104,6 +106,9 @@ export const NETWORK_OFFLINE_MESSAGE = 'You are currently not connected to the i
 export const REQUEST_TIMEOUT_MESSAGE = 'Agently could not reach its data service in time. Your session is still valid; please retry.';
 
 const REQUEST_TIMEOUT_MS = Math.max(5000, Number(import.meta.env.VITE_API_TIMEOUT_MS || 15000));
+
+// Looking things up and writing emails takes longer than an ordinary request.
+const OPERATOR_TIMEOUT_MS = Math.max(60000, REQUEST_TIMEOUT_MS);
 
 const notifyAuthExpired = (message: string) => {
   if (typeof window === 'undefined') return;
@@ -148,12 +153,14 @@ const request = async <T>(path: string, options: {
   body?: unknown;
   auth?: boolean;
   responseType?: 'json' | 'blob' | 'text';
+  timeoutMs?: number;
 } = {}): Promise<T> => {
   const {
     method = 'GET',
     body,
     auth = true,
     responseType = 'json',
+    timeoutMs = REQUEST_TIMEOUT_MS,
   } = options;
 
   const headers = new Headers();
@@ -170,7 +177,7 @@ const request = async <T>(path: string, options: {
 
   let response: Response;
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     response = await fetch(buildUrl(path), {
       method,
@@ -804,10 +811,12 @@ export const api = {
     agentId: string;
     message: string;
     history: Array<{ role: 'user' | 'assistant'; content: string }>;
+    timeZone?: string;
   }) {
     return request<OperatorChatResult>('/api/operator/chat', {
       method: 'POST',
       body: payload,
+      timeoutMs: OPERATOR_TIMEOUT_MS,
     });
   },
 
@@ -839,6 +848,7 @@ export const api = {
     return request<OperatorActionResult>(`/api/operator/actions/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',
       body: {},
+      timeoutMs: OPERATOR_TIMEOUT_MS,
     });
   },
 
