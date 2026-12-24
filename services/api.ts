@@ -468,10 +468,11 @@ export const api = {
 
   /**
    * Step 1 of signing in. A correct password does NOT produce a session — it
-   * produces a challenge. The session is issued by verifyLoginOtp.
+   * produces a challenge. The session is issued by verifyLoginOtp. (The
+   * temporary app-review account is the exception: it gets one directly.)
    */
   async login(email: string, password: string) {
-    return request<AuthChallenge>('/api/auth/login', {
+    return request<AuthChallenge | AuthSession>('/api/auth/login', {
       method: 'POST',
       auth: false,
       body: { email, password, client: 'web' },

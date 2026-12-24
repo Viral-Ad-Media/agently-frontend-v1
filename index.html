@@ -67,11 +67,15 @@
       })();
       /* deep-link-normalize:end */
     </script>
+    <!-- Fonts and icons load without blocking (media="print" until ready): a
+         slow third-party server must never hold the whole page back. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
     <!-- DM Sans is the heading face and IBM Plex Mono the eyebrow/label face
          for the landing page (pages/LandingPage.tsx). They are loaded
@@ -82,10 +86,44 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
+      media="print"
+      onload="this.media='all'"
     />
   </head>
   <body class="bg-slate-50 text-slate-900">
-    <div id="root"></div>
+    <!-- Shown until React mounts and replaces it. If the app file stalls, the
+         script below retries by itself (twice), then offers a button. -->
+    <div id="root">
+      <div id="boot" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#111419;color:#f3f1eb;font:600 24px system-ui,sans-serif">
+        <span>Agently</span>
+        <span id="boot-note" role="status" style="font-size:14px;font-weight:400;color:#afb3ba">Loading…</span>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const KEY = "agently:boot-retries";
+        const booted = () => !document.getElementById("boot");
+        window.setTimeout(() => {
+          if (booted()) return;
+          let tries = 2;
+          try {
+            tries = Number(sessionStorage.getItem(KEY) || 0);
+            if (tries < 2) sessionStorage.setItem(KEY, String(tries + 1));
+          } catch {
+            /* no storage: offer the button instead of risking a reload loop */
+          }
+          if (tries < 2) return window.location.reload();
+          const button = document.createElement("button");
+          button.textContent = "Reload";
+          button.style.cssText =
+            "border:0;border-radius:12px;padding:12px 22px;background:#ff6a32;color:#160802;font:600 15px system-ui,sans-serif;cursor:pointer";
+          button.onclick = () => window.location.reload();
+          document.getElementById("boot-note").textContent =
+            "This is taking longer than usual. Check your connection, then reload.";
+          document.getElementById("boot").appendChild(button);
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

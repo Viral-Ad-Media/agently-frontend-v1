@@ -5,6 +5,8 @@ import { readThemeChoice } from "../lib/theme";
 import { useErrorModal } from "../lib/errorModal";
 
 interface OnboardingProps {
+  /** Given at sign-up. Only asked for here when it is missing. */
+  businessName?: string;
   onGenerateFaqs: (website: string) => Promise<FAQ[]>;
   onComplete: (profile: BusinessProfile, agent: AgentConfig) => Promise<void>;
 }
@@ -332,9 +334,11 @@ const inferTimezoneFromLocationText = (location: string) => {
 };
 
 const Onboarding: React.FC<OnboardingProps> = ({
+  businessName = "",
   onGenerateFaqs,
   onComplete,
 }) => {
+  const askBusinessName = !businessName.trim();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -344,7 +348,7 @@ const Onboarding: React.FC<OnboardingProps> = ({
   const currentStep = STEP_META[step - 1];
 
   const [profile, setProfile] = useState<BusinessProfile>({
-    name: "",
+    name: businessName.trim(),
     industry: "",
     website: "",
     location: "",
@@ -628,6 +632,7 @@ const Onboarding: React.FC<OnboardingProps> = ({
             <div className="ob-body mt-[clamp(20px,3.5vh,30px)]">
               {step === 1 && (
                 <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                  {askBusinessName && (
                   <div className="sm:col-span-2">
                     <label className={labelClass} htmlFor="ob-name">
                       Business name
@@ -646,6 +651,7 @@ const Onboarding: React.FC<OnboardingProps> = ({
                     />
                     <FieldError name="name" />
                   </div>
+                  )}
 
                   <div ref={industryRef}>
                     <label className={labelClass} htmlFor="ob-industry">

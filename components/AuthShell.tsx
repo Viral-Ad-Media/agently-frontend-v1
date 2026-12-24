@@ -26,7 +26,7 @@ const THEME_CSS = `
   --surface:#0d1220;--surface-raised:#131a2a;--surface-soft:#1b2335;
   --text:#f5f5f2;--muted:#a9afbd;--line:#30384a;--line-strong:#475065;
   --field:#101726;--focus:rgba(242,87,43,.3);--accent-soft:#331a16;
-  --success:#74cda3;--danger:#ff9c87;
+  --success:#74cda3;--danger:#ffd9d3;--danger-bg:#5a1712;--danger-line:#f0624d;
   --shadow:0 20px 55px rgba(0,0,0,.28);
   color-scheme:dark;
 }
@@ -35,7 +35,7 @@ html[data-theme="light"] .auth-scope{
   --surface:#f7f7f5;--surface-raised:#ffffff;--surface-soft:#eeeeeb;
   --text:#111521;--muted:#606575;--line:#d9d9d4;--line-strong:#bfc1c5;
   --field:#ffffff;--focus:rgba(242,87,43,.22);
-  --success:#267a52;--danger:#b63d28;
+  --success:#267a52;--danger:#8c1810;--danger-bg:#fde4e0;--danger-line:#d92d20;
   --shadow:0 18px 45px rgba(12,16,27,.08);
   color-scheme:light;
 }
@@ -270,9 +270,15 @@ export function ErrorAlert({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-medium leading-[1.45] text-[#b63d28] dark:border-red-900/40 dark:bg-red-950/40 dark:text-[#ff9c87]"
+      /* Theme variables, not Tailwind's dark: variant. dark: follows the
+         computer's setting, which can be the opposite of this page's theme. */
+      className="flex items-start gap-2.5 rounded-[10px] border-[1.5px] border-[var(--danger-line)] bg-[var(--danger-bg)] px-3.5 py-3 text-[14px] font-semibold leading-[1.45] text-[var(--danger)]"
     >
-      {children}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="mt-px h-[18px] w-[18px] shrink-0">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.4v.1" />
+      </svg>
+      <span>{children}</span>
     </div>
   );
 }

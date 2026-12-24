@@ -30,8 +30,8 @@ import { DEFAULT_THEME, readThemeChoice, saveThemeChoice } from "../lib/theme";
  * are plain anchors with a click handler that scrolls instead of routing.
  */
 
-const DEMO_PHONE_DISPLAY = "+1 (123) 456-7890";
-const DEMO_PHONE_HREF = "tel:+11234567890";
+// Masked until there is a real demo line, so it is shown as text and never dialled.
+const DEMO_PHONE_DISPLAY = "+1 (123) ***-****";
 const SUPPORT_EMAIL = "agentlycallsupport@gmail.com";
 
 /* ---------- FAQ data + disclosure icons ---------- */
@@ -57,7 +57,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: "How is the demo conversation preview generated?",
-    a: "The demo number on this page is an obviously-fake example (+1 (123) 456-7890) so nobody mistakes it for a working line. The workflow card previews the kind of conversation paths—voice, lead management, or website chat—rather than a live transcript.",
+    a: "The demo number on this page is a masked example (+1 (123) ***-****) so nobody mistakes it for a working line. The workflow card previews the kind of conversation paths—voice, lead management, or website chat—rather than a live transcript.",
   },
   {
     q: "Which scheduling tools are planned?",
@@ -322,6 +322,9 @@ const STYLE = `
 .lp-header{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .lp-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity 1.4s ease;z-index:-3}
 .lp-hero-bg.lp-active{opacity:1}
+.lp-swap{display:grid;overflow:hidden;text-align:center;line-height:1.5}
+.lp-swap>span{grid-area:1/1;opacity:0;transform:translateY(70%);transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+.lp-swap>span.lp-swap-on{opacity:1;transform:none}
 .lp-hero-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(4,10,18,.95) 0%,rgba(4,10,18,.76) 47%,rgba(4,10,18,.15) 82%),linear-gradient(0deg,rgba(4,10,18,.72),transparent 52%)}
 @media(max-width:767px){.lp-hero-shade{background:linear-gradient(90deg,rgba(4,10,18,.93),rgba(4,10,18,.46)),linear-gradient(0deg,rgba(4,10,18,.96),transparent 62%)}.lp-hero-bg{object-position:63% center}.lp-hero-bg.lp-active{opacity:.78}}
 .lp-icon-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -364,15 +367,48 @@ const STYLE = `
 .lp-shot::after{content:"";position:absolute;inset:68% 0 0;background:linear-gradient(transparent,rgba(3,8,14,.58));pointer-events:none}
 .lp-check svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2}
 @media(max-width:699px){.lp-check svg{width:10px;height:10px}}
-@media(prefers-reduced-motion:reduce){.lp-track,.lp-logo-pulse,.lp-wire-flow{animation:none!important}.lp-hero-bg{transition:none}}
+@media(prefers-reduced-motion:reduce){.lp-track,.lp-logo-pulse,.lp-wire-flow{animation:none!important}.lp-hero-bg,.lp-swap>span{transition:none}}
 `;
 
 const BTN =
   "h-10 rounded-xl px-4 inline-flex items-center justify-center gap-2 text-sm font-medium border border-transparent transition-colors";
 
+/** Header button that eases between "Sign up" and "Log in" and opens whichever is showing. */
+const AuthSwapLink: React.FC<{ still: boolean }> = ({ still }) => {
+  const [showSignup, setShowSignup] = useState(false);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    // Hold while pointed at or focused, so it never flips under a click.
+    if (still || held) return;
+    const id = window.setInterval(() => setShowSignup((v) => !v), 2800);
+    return () => window.clearInterval(id);
+  }, [still, held]);
+  return (
+    <Link
+      to={showSignup ? "/login?mode=signup" : "/login"}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+      className={`${BTN} bg-[var(--warm)] text-[var(--ink)] max-[1100px]:hidden`}
+    >
+      <span className="lp-swap">
+        <span className={showSignup ? "" : "lp-swap-on"} aria-hidden={showSignup || undefined}>
+          Log in
+        </span>
+        <span className={showSignup ? "lp-swap-on" : ""} aria-hidden={!showSignup || undefined}>
+          Sign up
+        </span>
+      </span>
+    </Link>
+  );
+};
+
 const LandingPage: React.FC = () => {
   const [themeChoice, setThemeChoice] = useState<ThemeChoice | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
+  // Hero photos download one after another; the slideshow uses those that have arrived.
+  const [heroLoaded, setHeroLoaded] = useState(0);
   const [activeCase, setActiveCase] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -425,17 +461,32 @@ const LandingPage: React.FC = () => {
 
   /* Hero crossfade. */
   useEffect(() => {
-    if (reduceMotion || HERO_IMAGES.length < 2) return;
+    if (reduceMotion || heroLoaded < 2) return;
     const id = window.setInterval(
-      () => setHeroIndex((i) => (i + 1) % HERO_IMAGES.length),
+      () => setHeroIndex((i) => (i + 1) % heroLoaded),
       4800,
     );
     return () => window.clearInterval(id);
-  }, [reduceMotion]);
+  }, [reduceMotion, heroLoaded]);
 
-  /* Pause videos when reduced motion is requested. */
+  /* Videos download and play only while on screen, and never with reduced motion. */
   useEffect(() => {
-    if (reduceMotion) videoRefs.current.forEach((v) => v?.pause());
+    const videos = videoRefs.current.filter((v): v is HTMLVideoElement => Boolean(v));
+    if (reduceMotion || typeof IntersectionObserver === "undefined") {
+      videos.forEach((v) => v.pause());
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach(({ target, isIntersecting }) => {
+          const video = target as HTMLVideoElement;
+          if (isIntersecting) void video.play()?.catch(() => {});
+          else video.pause();
+        }),
+      { threshold: 0.2 },
+    );
+    videos.forEach((v) => observer.observe(v));
+    return () => observer.disconnect();
   }, [reduceMotion]);
 
   /* Escape closes modal + menu; resize closes the mobile menu. */
@@ -598,12 +649,7 @@ const LandingPage: React.FC = () => {
               <MenuOpenIcon />
               <MenuCloseIcon />
             </button>
-            <Link
-              to="/login"
-              className={`${BTN} bg-[var(--warm)] text-[var(--ink)] max-[1100px]:hidden`}
-            >
-              Log in
-            </Link>
+            <AuthSwapLink still={reduceMotion} />
             <a
               href="#pricing"
               onClick={handleAnchorClick}
@@ -664,11 +710,12 @@ const LandingPage: React.FC = () => {
       <main id="top">
         {/* Hero */}
         <section className="relative min-h-[460px] max-[1023px]:min-h-0 max-[767px]:items-start bg-[var(--deep)] text-[var(--on-deep)] flex items-center overflow-hidden isolate">
-          {HERO_IMAGES.map((img, i) => (
+          {HERO_IMAGES.slice(0, reduceMotion ? 1 : heroLoaded + 1).map((img, i) => (
             <img
               key={img.src}
               src={img.src}
               alt={img.alt}
+              onLoad={() => setHeroLoaded((n) => Math.max(n, i + 1))}
               className={`lp-hero-bg${i === heroIndex ? " lp-active" : ""}`}
               aria-hidden={i === heroIndex ? undefined : true}
             />
@@ -748,12 +795,9 @@ const LandingPage: React.FC = () => {
               </p>
               <div className="flex items-center justify-between gap-5 max-[767px]:flex-col max-[767px]:items-start border-t border-[rgba(255,255,255,0.13)] pt-4">
                 <div>
-                  <a
-                    href={DEMO_PHONE_HREF}
-                    className="text-[19px] tracking-[-0.4px] font-medium text-white"
-                  >
+                  <span className="text-[19px] tracking-[-0.4px] font-medium text-white">
                     {DEMO_PHONE_DISPLAY}
-                  </a>
+                  </span>
                 </div>
                 <span
                   className={`${BTN} bg-[var(--orange)] text-[#160802]`}
@@ -934,11 +978,10 @@ const LandingPage: React.FC = () => {
                       videoRefs.current[i] = el;
                     }}
                     className="block w-full h-full object-cover"
-                    autoPlay
                     muted
                     loop
                     playsInline
-                    preload="metadata"
+                    preload="none"
                     poster={row.poster}
                   >
                     <source src={row.src} type="video/mp4" />
@@ -961,12 +1004,11 @@ const LandingPage: React.FC = () => {
                 Built for businesses across the United States and Canada
               </span>
             </p>
-            <a
-              href={DEMO_PHONE_HREF}
+            <span
               className="text-[48px] max-[767px]:text-[40px] max-[699px]:text-[clamp(28px,9.5vw,40px)] max-[479px]:text-[clamp(27px,9vw,32px)] leading-none font-medium tracking-[-2.4px] max-[479px]:tracking-[-1.2px] whitespace-nowrap max-[767px]:whitespace-normal"
             >
               {DEMO_PHONE_DISPLAY}
-            </a>
+            </span>
           </div>
         </section>
 
@@ -1333,12 +1375,9 @@ const LandingPage: React.FC = () => {
               >
                 Get started
               </a>
-              <a
-                href={DEMO_PHONE_HREF}
-                className={`${BTN} border-[rgba(255,255,255,0.42)] text-white bg-transparent max-[479px]:w-full max-[479px]:px-[10px]`}
-              >
-                Try the demo: {DEMO_PHONE_DISPLAY}
-              </a>
+              <span className="inline-flex h-10 items-center justify-center text-sm font-medium text-white">
+                Demo line: {DEMO_PHONE_DISPLAY}
+              </span>
             </div>
           </div>
         </section>
@@ -1448,9 +1487,7 @@ const LandingPage: React.FC = () => {
               </a>
             </p>
             <p className="m-0">
-              <a href={DEMO_PHONE_HREF} className="text-[var(--on-deep)]">
-                {DEMO_PHONE_DISPLAY}
-              </a>{" "}
+              <span className="text-[var(--on-deep)]">{DEMO_PHONE_DISPLAY}</span>{" "}
               ·{" "}
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}

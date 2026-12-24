@@ -16,7 +16,7 @@ import {
 
 interface LoginProps {
   /** Verifies the password and returns the OTP challenge. Never a session. */
-  onLogin: (email: string, password: string) => Promise<AuthChallenge>;
+  onLogin: (email: string, password: string) => Promise<AuthChallenge | null>;
   /** Creates the workspace and returns the email-verification challenge. */
   onRegister: (payload: {
     name: string;
@@ -196,7 +196,8 @@ const Login: React.FC<LoginProps> = ({
         authMode === "signup"
           ? await onRegister({ name, companyName, email, password })
           : await onLogin(email, password);
-      setChallenge(next);
+      // null: already signed in, the workspace is taking over the screen.
+      if (next) setChallenge(next);
       try {
         sessionStorage.removeItem(SIGNUP_DRAFT_KEY);
       } catch {

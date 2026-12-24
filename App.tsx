@@ -1,4 +1,4 @@
-import React, { lazy, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { setFeatureFlags, useFeatureFlag } from "./lib/featureFlags";
 import { Routes, Route, Navigate } from "react-router-dom";
 import {
@@ -20,25 +20,9 @@ import { AppLoading, MainLayout, PublicLayout } from "./components/Shell";
 import StableRouter, {
   RouteCommitBoundary,
 } from "./components/StableRouter";
-import AgentSettings from "./pages/AgentSettings";
 import CallSimulator from "./components/CallSimulator";
 import WebcallBadge from "./components/WebcallBadge";
 import { WebcallProvider } from "./contexts/WebcallContext";
-import Billing from "./pages/Billing";
-import Dashboard from "./pages/Dashboard";
-import KnowledgeBases from "./pages/KnowledgeBases";
-import LeadsInbox from "./pages/LeadsInbox";
-import FrontDesk from "./pages/FrontDesk";
-import Messenger from "./pages/Messenger";
-import Notifications from "./pages/Notifications";
-import Onboarding from "./pages/Onboarding";
-import OutreachScheduler from "./pages/OutreachScheduler";
-import PhoneNumbers from "./pages/PhoneNumbers";
-import Settings from "./pages/Settings";
-import Team from "./pages/Team";
-import Integrations from "./pages/Integrations";
-import Bookings from "./pages/Bookings";
-import Operator from "./pages/Operator";
 // THE TOUR. It was written last round but never imported by anything, which is
 // why onboarding a test user produced no walkthrough at all.
 // ─────────────────────────────────────────────────────────────────────────
@@ -47,6 +31,7 @@ import { subscribeToOrgRealtime } from "./services/realtime";
 import ErrorModalHost from "./components/ErrorModalHost";
 
 const ROUTE_CHUNK_RELOAD_PREFIX = "agently:route-chunk-reload:";
+const ROUTE_CHUNK_STALL_MS = 20000;
 
 /**
  * Recover once from a stale route chunk after a production deployment.
@@ -63,7 +48,24 @@ function lazyRoute<T extends React.ComponentType<any>>(
   return lazy(async () => {
     const reloadKey = `${ROUTE_CHUNK_RELOAD_PREFIX}${routeKey}`;
     try {
-      const module = await importer();
+      const loading = importer();
+      // A download can stall without ever failing. The first time, treat that
+      // as a failure so the reload below runs; after that, just keep waiting.
+      const firstTry =
+        typeof window !== "undefined" &&
+        !window.sessionStorage.getItem(reloadKey);
+      let stallTimer: ReturnType<typeof setTimeout> | undefined;
+      const module = await (firstTry
+        ? Promise.race([
+            loading,
+            new Promise<never>((_, reject) => {
+              stallTimer = setTimeout(
+                () => reject(new Error(`Loading ${routeKey} stalled`)),
+                ROUTE_CHUNK_STALL_MS,
+              );
+            }),
+          ]).finally(() => clearTimeout(stallTimer))
+        : loading);
       if (typeof window !== "undefined") {
         window.sessionStorage.removeItem(reloadKey);
       }
@@ -107,6 +109,57 @@ const Privacy = lazyRoute(() => import("./pages/Privacy"), "privacy");
 const Blog = lazyRoute(() => import("./pages/Blog"), "blog");
 const BlogPost = lazyRoute(() => import("./pages/BlogPost"), "blog-post");
 const SuperAdmin = lazyRoute(() => import("./pages/SuperAdmin"), "super-admin");
+
+/*
+ * Signed-in screens load on demand too. They used to be bundled into the entry
+ * file, so a first visit to the home page downloaded the whole dashboard
+ * before anything appeared, and one stalled file meant a blank page.
+ */
+const workspacePages = {
+  AgentSettings: () => import("./pages/AgentSettings"),
+  Billing: () => import("./pages/Billing"),
+  Dashboard: () => import("./pages/Dashboard"),
+  KnowledgeBases: () => import("./pages/KnowledgeBases"),
+  LeadsInbox: () => import("./pages/LeadsInbox"),
+  FrontDesk: () => import("./pages/FrontDesk"),
+  Messenger: () => import("./pages/Messenger"),
+  Notifications: () => import("./pages/Notifications"),
+  Onboarding: () => import("./pages/Onboarding"),
+  OutreachScheduler: () => import("./pages/OutreachScheduler"),
+  PhoneNumbers: () => import("./pages/PhoneNumbers"),
+  Settings: () => import("./pages/Settings"),
+  Team: () => import("./pages/Team"),
+  Integrations: () => import("./pages/Integrations"),
+  Bookings: () => import("./pages/Bookings"),
+  Operator: () => import("./pages/Operator"),
+};
+const AgentSettings = lazyRoute(workspacePages.AgentSettings, "agent-settings");
+const Billing = lazyRoute(workspacePages.Billing, "billing");
+const Dashboard = lazyRoute(workspacePages.Dashboard, "dashboard");
+const KnowledgeBases = lazyRoute(workspacePages.KnowledgeBases, "knowledge-bases");
+const LeadsInbox = lazyRoute(workspacePages.LeadsInbox, "leads-inbox");
+const FrontDesk = lazyRoute(workspacePages.FrontDesk, "front-desk");
+const Messenger = lazyRoute(workspacePages.Messenger, "messenger");
+const Notifications = lazyRoute(workspacePages.Notifications, "notifications");
+const Onboarding = lazyRoute(workspacePages.Onboarding, "onboarding");
+const OutreachScheduler = lazyRoute(workspacePages.OutreachScheduler, "outreach-scheduler");
+const PhoneNumbers = lazyRoute(workspacePages.PhoneNumbers, "phone-numbers");
+const Settings = lazyRoute(workspacePages.Settings, "settings");
+const Team = lazyRoute(workspacePages.Team, "team");
+const Integrations = lazyRoute(workspacePages.Integrations, "integrations");
+const Bookings = lazyRoute(workspacePages.Bookings, "bookings");
+const Operator = lazyRoute(workspacePages.Operator, "operator");
+
+/** Fetch the other screens one at a time once signed in, so navigation stays instant. */
+async function prefetchWorkspacePages() {
+  for (const load of Object.values(workspacePages)) {
+    try {
+      await load();
+    } catch {
+      return; // offline or a new release: the screen itself retries when opened
+    }
+  }
+}
 
 function hasPasswordResetTokenInUrl() {
   if (typeof window === "undefined") return false;
@@ -154,6 +207,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (!org.profile.onboarded) {
     return (
       <Onboarding
+        businessName={org.profile.name}
         onGenerateFaqs={onGenerateFaqs}
         onComplete={onOnboardingComplete}
       />
@@ -162,7 +216,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   return (
     <MainLayout org={org} user={user} onLogout={onLogout}>
-      {children}
+      <Suspense
+        fallback={
+          <div className="flex min-h-[24rem] items-center justify-center" role="status" aria-label="Loading">
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
+          </div>
+        }
+      >
+        {children}
+      </Suspense>
     </MainLayout>
   );
 };
@@ -402,6 +464,12 @@ const App: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!org?.id) return;
+    const id = window.setTimeout(() => void prefetchWorkspacePages(), 4000);
+    return () => window.clearTimeout(id);
+  }, [org?.id]);
+
   const realtimeDebounceRef = React.useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
@@ -451,8 +519,16 @@ const App: React.FC = () => {
    * in", which is how the magic-link flow ended up bypassing the mailbox
    * entirely.
    */
-  const handleLogin = async (email: string, password: string) =>
-    api.login(email, password);
+  const handleLogin = async (email: string, password: string) => {
+    const response = await api.login(email, password);
+    // Only the temporary app-review account gets a session straight away.
+    if ("token" in response) {
+      setSessionToken(response.token);
+      await loadWorkspace();
+      return null;
+    }
+    return response;
+  };
 
   const handleRegister = async (payload: {
     name: string;

@@ -44,12 +44,9 @@ describe("LandingPage", () => {
         name: /Every conversation handled\. Every opportunity within reach\./i,
       }),
     ).toBeInTheDocument();
-    // Obviously-fake demo number, no placeholder caption anywhere.
-    expect(screen.getAllByText("+1 (123) 456-7890").length).toBeGreaterThan(0);
-    const demoLink = screen
-      .getAllByRole("link", { name: "+1 (123) 456-7890" })
-      .at(0);
-    expect(demoLink?.getAttribute("href")).toBe("tel:+11234567890");
+    // Masked demo number: shown as text, never a link that dials.
+    expect(screen.getAllByText("+1 (123) ***-****").length).toBeGreaterThan(0);
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     expect(document.body.textContent).not.toMatch(/placeholder/i);
     // Pay-as-you-go pricing with the $10 minimum.
     expect(screen.getByText(/minimum of \$10/i)).toBeInTheDocument();
